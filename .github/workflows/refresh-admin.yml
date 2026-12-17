@@ -1,0 +1,36 @@
+name: Refresh admin dashboard
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'   # every 5 minutes (GitHub's minimum)
+  workflow_dispatch:         # lets you start a run by hand to test
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-admin
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Playwright
+        run: |
+          npm install playwright@1.49.1 --no-save
+          npx playwright install --with-deps chromium
+
+      - name: Log in and load the admin dashboard
+        run: node refresh-admin.js
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          ADMIN_USERNAME: ${{ secrets.ADMIN_USERNAME }}
+          ADMIN_PIN: ${{ secrets.ADMIN_PIN }}
